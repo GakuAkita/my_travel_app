@@ -1,5 +1,4 @@
 ARG GO_VERSION=1.27
-
 FROM golang:${GO_VERSION}-trixie AS dev
 WORKDIR /usr/src/app
 COPY go.mod ./
