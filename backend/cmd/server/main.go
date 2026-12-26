@@ -19,7 +19,7 @@ func newLogger() *slog.Logger {
 	return logger
 }
 
-const apiPrefix = "travel/api/v1"
+const apiPrefix = "/travel/api/v1"
 
 func main() {
 	mux := http.NewServeMux()
