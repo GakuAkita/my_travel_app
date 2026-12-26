@@ -19,14 +19,15 @@ func newLogger() *slog.Logger {
 	return logger
 }
 
-func main() {
+const apiPrefix = "travel/api/v1"
 
+func main() {
 	mux := http.NewServeMux()
 	logger := newLogger()
 	authHandler := handler.NewAuthHandler(logger)
 
 	logger.Info("Start of main")
-	mux.Handle("POST /api/v1/signup", http.HandlerFunc(authHandler.SignUp))
+	mux.Handle("POST "+apiPrefix+"/signup", http.HandlerFunc(authHandler.SignUp))
 
 	logger.Info("Server is running on port", "port", portNumber)
 	err := http.ListenAndServe(portNumber, mux)
