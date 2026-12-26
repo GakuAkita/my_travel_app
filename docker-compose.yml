@@ -1,6 +1,6 @@
 services:
-  # db:
-  #   image: postgres:18
+  db:
+    image: postgres:18
 
   backend:
     build:
