@@ -1,0 +1,6 @@
+services:
+  backend:
+    environment:
+      LOG_LEVEL: debug
+    ports: 
+     - "127.0.0.1:19080:9080"

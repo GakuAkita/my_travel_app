@@ -22,7 +22,7 @@ echo "Invalid command: %CMD%"
 goto end
 
 :up
-docker compose up --build
+docker compose -f docker-compose.yml -f docker-compose.override.yml up --build
 exit /b %ERRORLEVEL%
 
 :down

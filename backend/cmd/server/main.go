@@ -28,6 +28,8 @@ func main() {
 
 	logger.Info("Start of main")
 	mux.Handle("POST "+apiPrefix+"/signup", http.HandlerFunc(authHandler.SignUp))
+	mux.Handle("POST "+apiPrefix+"/signin", http.HandlerFunc(authHandler.SignIn))
+	mux.Handle("GET "+apiPrefix+"/me", http.HandlerFunc(authHandler.Me))
 
 	logger.Info("Server is running on port", "port", portNumber)
 	err := http.ListenAndServe(portNumber, mux)

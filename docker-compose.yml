@@ -7,5 +7,3 @@ services:
       context: ./backend
       args: 
         GO_VERSION: "1.27"
-    ports:
-      - "19080:9080"
