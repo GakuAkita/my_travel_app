@@ -16,3 +16,7 @@ func NewUserRepository() *UserRepository {
 func (r *UserRepository) Create(ctx context.Context, email string, password string) (*model.User, error) {
 	return nil, errors.New("postgres: Create not implemented")
 }
+
+func (r *UserRepository) FindByEmail(ctx context.Context, email string) (*model.User, error) {
+	return nil, errors.New("postgres: FindByEmail not implemented")
+}

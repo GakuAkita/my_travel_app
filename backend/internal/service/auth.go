@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"my_travel_backend/internal/model"
 	"my_travel_backend/internal/repository"
@@ -25,7 +26,7 @@ func NewAuthService(userRepo repository.UserRepository) *AuthService {
 }
 
 func (s *AuthService) SignUp(ctx context.Context, email, password string) (*model.User, error) {
-	email = strings.ToLower(strings.TrimSpace(email))
+	email = normalizeEmail(email)
 	if len(email) > maxEmailLen {
 		return nil, ErrTooLongEmail
 	}
@@ -48,6 +49,31 @@ func (s *AuthService) SignUp(ctx context.Context, email, password string) (*mode
 	return user, nil
 }
 
+// SignIn returns ErrInvalidCredentials for both an unknown email and a wrong
+// password, so the response doesn't reveal which one was wrong.
 func (s *AuthService) SignIn(ctx context.Context, email, password string) (*model.User, error) {
+	email = normalizeEmail(email)
 
+	user, err := s.userRepo.FindByEmail(ctx, email)
+	if errors.Is(err, repository.ErrUserNotFound) {
+		return nil, ErrInvalidCredentials
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find user: %w", err)
+	}
+
+	err = bcrypt.CompareHashAndPassword([]byte(user.HashedPassword), []byte(password))
+	if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+		return nil, ErrInvalidCredentials
+	}
+	if err != nil {
+		return nil, fmt.Errorf("compare password: %w", err)
+	}
+	return user, nil
+}
+
+// normalizeEmail must be used by both SignUp and SignIn, so that a stored email
+// is always found again.
+func normalizeEmail(email string) string {
+	return strings.ToLower(strings.TrimSpace(email))
 }

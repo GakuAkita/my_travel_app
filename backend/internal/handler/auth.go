@@ -41,14 +41,16 @@ func (h *AuthHandler) SignUp(c *gin.Context) {
 	err := json.NewDecoder(c.Request.Body).Decode(&req)
 	if err != nil {
 		h.logger.Warn("signup: invalid body", "err", err)
-		c.JSON(http.StatusBadRequest, gin.H{"message": "invalid body"})
+		respondMessage(c, http.StatusBadRequest, "invalid body")
 		return
 	}
 
 	user, err := h.authService.SignUp(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
-		//c.JSON(http.Stat)
+		respondError(c, h.logger, err)
+		return
 	}
+	c.JSON(http.StatusCreated, user)
 }
 
 func (h *AuthHandler) SignIn(c *gin.Context) {
@@ -62,11 +64,11 @@ func (h *AuthHandler) SignIn(c *gin.Context) {
 
 	user, err := h.authService.SignIn(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
-		h.logger.Warn("signin error:", "err", err.Error())
-		// convert Kind to HttpStatus
+		respondError(c, h.logger, err)
+		return
 	}
+	c.JSON(http.StatusOK, user)
 }
 
 func (h *AuthHandler) Me(c *gin.Context) {
-
 }

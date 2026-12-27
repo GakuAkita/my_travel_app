@@ -28,8 +28,9 @@ const (
 )
 
 var (
-	ErrTooLongEmail    = newError(KindInvalid, "email must be 254 characters or less")
-	ErrInvalidEmail    = newError(KindInvalid, "invalid email format")
-	ErrInvalidPassword = newError(KindInvalid, "password must be 8-72 characters")
-	ErrEmailTaken      = newError(KindConflict, "email already registered")
+	ErrTooLongEmail       = newError(KindInvalid, "email must be 254 characters or less")
+	ErrInvalidEmail       = newError(KindInvalid, "invalid email format")
+	ErrInvalidPassword    = newError(KindInvalid, "password must be 8-72 characters")
+	ErrEmailTaken         = newError(KindConflict, "email already registered")
+	ErrInvalidCredentials = newError(KindUnauthorized, "incorrect email or password")
 )
