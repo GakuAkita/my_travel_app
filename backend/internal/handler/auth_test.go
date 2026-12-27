@@ -1,17 +1,13 @@
 package handler
 
 import (
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 )
 
 func testAuthHandler() *AuthHandler {
-	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
-	h := NewAuthHandler(logger)
 	return h
 }
 

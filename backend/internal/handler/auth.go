@@ -26,6 +26,11 @@ type signUpRequest struct {
 	Password string `json:"password"`
 }
 
+type signInRequst struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
 const minPasswordLen = 8
 const maxPasswordLen = 72
 
@@ -41,9 +46,25 @@ func (h *AuthHandler) SignUp(c *gin.Context) {
 	}
 
 	user, err := h.authService.SignUp(c.Request.Context(), req.Email, req.Password)
+	if err != nil {
+		//c.JSON(http.Stat)
+	}
 }
 
 func (h *AuthHandler) SignIn(c *gin.Context) {
+	var req signInRequst
+	err := json.NewDecoder(c.Request.Body).Decode(&req)
+	if err != nil {
+		h.logger.Warn("signin: invalid body", "err", err)
+		respondMessage(c, http.StatusBadRequest, "invalid body")
+		return
+	}
+
+	user, err := h.authService.SignIn(c.Request.Context(), req.Email, req.Password)
+	if err != nil {
+		h.logger.Warn("signin error:", "err", err.Error())
+		// convert Kind to HttpStatus
+	}
 }
 
 func (h *AuthHandler) Me(c *gin.Context) {

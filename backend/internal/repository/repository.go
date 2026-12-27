@@ -6,5 +6,5 @@ import (
 )
 
 type UserRepository interface {
-	Create(ctx context.Context, email string, hashedPassword string) (model.User, error)
+	Create(ctx context.Context, email string, hashedPassword string) (*model.User, error)
 }

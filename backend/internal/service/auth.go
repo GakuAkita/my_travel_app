@@ -17,11 +17,11 @@ const (
 )
 
 type AuthService struct {
-	users repository.UserRepository
+	userRepo repository.UserRepository
 }
 
-func NewAuthService(users repository.UserRepository) *AuthService {
-	return &AuthService{users: users}
+func NewAuthService(userRepo repository.UserRepository) *AuthService {
+	return &AuthService{userRepo: userRepo}
 }
 
 func (s *AuthService) SignUp(ctx context.Context, email, password string) (*model.User, error) {
@@ -41,9 +41,13 @@ func (s *AuthService) SignUp(ctx context.Context, email, password string) (*mode
 		return nil, fmt.Errorf("hash password: %w", err)
 	}
 
-	user, err := s.users.Create(ctx, email, string(hash))
+	user, err := s.userRepo.Create(ctx, email, string(hash))
 	if err != nil {
 		return nil, fmt.Errorf("create user: %w", err)
 	}
-	return &user, nil
+	return user, nil
+}
+
+func (s *AuthService) SignIn(ctx context.Context, email, password string) (*model.User, error) {
+
 }
