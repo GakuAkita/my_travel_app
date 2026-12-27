@@ -7,4 +7,5 @@ type User struct {
 	Email          string    `json:"email"`
 	HashedPassword string    `json:"-"` // never sent to clients
 	CreatedAt      time.Time `json:"created_at"`
+	LastLogin      time.Time `json:"last_login"`
 }
