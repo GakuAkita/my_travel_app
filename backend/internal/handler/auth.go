@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -29,12 +30,12 @@ const maxPasswordLen = 72
 
 // json.Decode vs json.Unmarshal
 // https://stackoverflow.com/questions/21197239/decoding-json-using-json-unmarshal-vs-json-newdecoder-decode
-func (h *AuthHandler) SignUp(w http.ResponseWriter, r *http.Request) {
+func (h *AuthHandler) SignUp(c *gin.Context) {
 	var req signUpRequest
-	err := json.NewDecoder(r.Body).Decode(&req)
+	err := json.NewDecoder(c.Request.Body).Decode(&req)
 	if err != nil {
 		h.logger.Warn("signup: invalid body", "err", err)
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		c.JSON(http.StatusBadRequest, gin.H{"message": "invalid body"})
 		return
 	}
 

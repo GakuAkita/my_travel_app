@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/go-pkgz/routegroup"
+	"github.com/gin-gonic/gin"
 )
 
 const portNumber = ":9080"
@@ -21,15 +21,21 @@ func newLogger() *slog.Logger {
 	return logger
 }
 
-const apiPrefix = "/travel/api/v1"
+const apiPrefix = "/travel/api"
 
+func endpoint(c *gin.Context) {
+	c.JSON(http.StatusOK, gin.H{})
+}
 func main() {
-	mux := http.NewServeMux()
 	logger := newLogger()
 	authHandler := handler.NewAuthHandler(logger)
 	logger.Info("Start of main")
 
-	group := routegroup.New(mux)
+	router := gin.Default()
+	{
+		v1 := router.Group(apiPrefix + "/v1")
+		v1.POST("/signup", endpoint)
+	}
 
 	// v1
 	apiV1 := group.Mount("/travel/api/v1")
