@@ -26,13 +26,10 @@ type signUpRequest struct {
 	Password string `json:"password"`
 }
 
-type signInRequst struct {
+type signInRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
-
-const minPasswordLen = 8
-const maxPasswordLen = 72
 
 // json.Decode vs json.Unmarshal
 // https://stackoverflow.com/questions/21197239/decoding-json-using-json-unmarshal-vs-json-newdecoder-decode
@@ -54,7 +51,7 @@ func (h *AuthHandler) SignUp(c *gin.Context) {
 }
 
 func (h *AuthHandler) SignIn(c *gin.Context) {
-	var req signInRequst
+	var req signInRequest
 	err := json.NewDecoder(c.Request.Body).Decode(&req)
 	if err != nil {
 		h.logger.Warn("signin: invalid body", "err", err)
