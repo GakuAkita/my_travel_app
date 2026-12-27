@@ -5,7 +5,6 @@ import (
 	"my_travel_backend/internal/handler"
 	"my_travel_backend/internal/repository/postgres"
 	"my_travel_backend/internal/service"
-	"net/http"
 	"os"
 
 	"github.com/gin-gonic/gin"
@@ -36,20 +35,17 @@ func main() {
 	{
 		v1 := router.Group(apiPrefix + "/v1")
 		v1.POST("/signup", authHandler.SignUp)
-		v1.POST("/signin")
+		v1.POST("/signin", authHandler.SignIn)
+		v1.POST("/me", authHandler.Me)
 	}
 
-	// v1
-	apiV1 := group.Mount("/travel/api/v1")
-	apiV1.HandleFunc(handler.Post("/signup", authHandler.SignUp))
-	apiV1.HandleFunc(handler.Post("/signin", authHandler.SignIn))
-	apiV1.HandleFunc(handler.Get("/me", authHandler.Me))
-
 	// if v2 is available in the future,
-	// apiV2 := group.Mount("/travel/api/v2")
+	// {
+	// 	v2 := router.Group(apiPrefix + "/v2")
+	// }
 
 	logger.Info("Server is running on port", "port", portNumber)
-	err := http.ListenAndServe(portNumber, group)
+	err := router.Run(portNumber)
 	if err != nil {
 		logger.Error("Failed to start server", "error", err)
 	}

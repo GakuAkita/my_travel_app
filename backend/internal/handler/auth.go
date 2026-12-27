@@ -40,12 +40,12 @@ func (h *AuthHandler) SignUp(c *gin.Context) {
 		return
 	}
 
-	service.NewAuthService()
+	user, err := h.authService.SignUp(c.Request.Context(), req.Email, req.Password)
 }
 
-func (h *AuthHandler) SignIn(w http.ResponseWriter, r *http.Request) {
+func (h *AuthHandler) SignIn(c *gin.Context) {
 }
 
-func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
+func (h *AuthHandler) Me(c *gin.Context) {
 
 }
