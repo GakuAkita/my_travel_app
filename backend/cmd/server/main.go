@@ -3,6 +3,8 @@ package main
 import (
 	"log/slog"
 	"my_travel_backend/internal/handler"
+	"my_travel_backend/internal/repository/postgres"
+	"my_travel_backend/internal/service"
 	"net/http"
 	"os"
 
@@ -23,18 +25,18 @@ func newLogger() *slog.Logger {
 
 const apiPrefix = "/travel/api"
 
-func endpoint(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{})
-}
 func main() {
 	logger := newLogger()
-	authHandler := handler.NewAuthHandler(logger)
+	userRepo := postgres.NewUserRepository()
+	authService := service.NewAuthService(userRepo)
+	authHandler := handler.NewAuthHandler(logger, authService)
 	logger.Info("Start of main")
 
 	router := gin.Default()
 	{
 		v1 := router.Group(apiPrefix + "/v1")
-		v1.POST("/signup", endpoint)
+		v1.POST("/signup", authHandler.SignUp)
+		v1.POST("/signin")
 	}
 
 	// v1

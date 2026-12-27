@@ -23,16 +23,13 @@ func newError(kind Kind, message string) *AppError {
 
 const (
 	KindInvalid Kind = iota + 1
-	KindEmptyEmail
-	KindEmptyPassword
 	KindConflict
 	KindUnauthorized
 )
 
 var (
-	ErrEmptyEmail      = newError(KindEmptyEmail, "email is required")
-	ErrEmptyPassword   = newError(KindEmptyPassword, "password is required")
-	ErrInvalidEmail    = newError(KindInvalid, "invalid email")
+	ErrTooLongEmail    = newError(KindInvalid, "email must be 254 characters or less")
+	ErrInvalidEmail    = newError(KindInvalid, "invalid email format")
 	ErrInvalidPassword = newError(KindInvalid, "password must be 8-72 characters")
 	ErrEmailTaken      = newError(KindConflict, "email already registered")
 )
