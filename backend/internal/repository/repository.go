@@ -14,12 +14,14 @@ type IUserRepository interface {
 	Create(ctx context.Context, email string, hashedPassword string) (*model.User, error)
 	// FindByEmail returns ErrUserNotFound if no user has the email.
 	FindByEmail(ctx context.Context, email string) (*model.User, error)
+
+	FindById(ctx context.Context, id string) (*model.User, error)
 }
 
 type ISessionRepository interface {
 	Create(ctx context.Context, tokenHash string, userID string, expiresAt time.Time) error
 
-	Refresh(ctx context.Context, tokenHash string, expiresAt time.Time) error
+	Refresh(ctx context.Context, tokenHash string, expiresAt time.Time) (string, error)
 
 	Delete(ctx context.Context, tokenHash string) error
 }

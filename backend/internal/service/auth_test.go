@@ -4,42 +4,13 @@ import (
 	"context"
 	"errors"
 	"my_travel_backend/internal/model"
-	"my_travel_backend/internal/repository"
+	"my_travel_backend/internal/repository/repositorytest"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
-
-// fakeUserRepository creates the user it is given and finds only user.
-// If err is set, every method returns it.
-type fakeUserRepository struct {
-	user   *model.User
-	err    error
-	called bool
-}
-
-func (r *fakeUserRepository) Create(ctx context.Context, email string, hashedPassword string) (*model.User, error) {
-	r.called = true
-	if r.err != nil {
-		return nil, r.err
-	}
-	return &model.User{
-		ID:             "user-id",
-		Email:          email,
-		HashedPassword: hashedPassword,
-	}, nil
-}
-
-func (r *fakeUserRepository) FindByEmail(ctx context.Context, email string) (*model.User, error) {
-	if r.err != nil {
-		return nil, r.err
-	}
-	if r.user == nil || r.user.Email != email {
-		return nil, repository.ErrUserNotFound
-	}
-	return r.user, nil
-}
 
 func TestSignUp_InvalidInput(t *testing.T) {
 	tests := []struct {
@@ -60,8 +31,8 @@ func TestSignUp_InvalidInput(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			repo := &fakeUserRepository{}
-			s := NewAuthService(repo)
+			repo := &repositorytest.FakeUserRepository{}
+			s := NewAuthService(repo, &repositorytest.FakeSessionRepository{})
 
 			user, err := s.SignUp(context.Background(), tt.email, tt.password)
 
@@ -71,7 +42,7 @@ func TestSignUp_InvalidInput(t *testing.T) {
 			if user != nil {
 				t.Errorf("user = %+v, want nil", user)
 			}
-			if repo.called {
+			if repo.Called {
 				t.Error("Create was called for invalid input")
 			}
 		})
@@ -80,7 +51,7 @@ func TestSignUp_InvalidInput(t *testing.T) {
 
 func TestSignUp_Success(t *testing.T) {
 	const password = "password1"
-	s := NewAuthService(&fakeUserRepository{})
+	s := NewAuthService(&repositorytest.FakeUserRepository{}, &repositorytest.FakeSessionRepository{})
 
 	user, err := s.SignUp(context.Background(), " A@Example.com ", password)
 	if err != nil {
@@ -97,7 +68,7 @@ func TestSignUp_Success(t *testing.T) {
 
 func TestSignUp_RepositoryError(t *testing.T) {
 	dbErr := errors.New("db down")
-	s := NewAuthService(&fakeUserRepository{err: dbErr})
+	s := NewAuthService(&repositorytest.FakeUserRepository{Err: dbErr}, &repositorytest.FakeSessionRepository{})
 
 	user, err := s.SignUp(context.Background(), "a@example.com", "password1")
 
@@ -138,9 +109,12 @@ func TestSignIn(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			s := NewAuthService(&fakeUserRepository{user: stored})
+			sessions := &repositorytest.FakeSessionRepository{}
+			 s := NewAuthService(&repositorytest.FakeUserRepository{User: stored}, sessions)
 
-			user, err := s.SignIn(context.Background(), tt.email, tt.password)
+			before := time.Now()
+			user, token, err := s.SignIn(context.Background(), tt.email, tt.password)
+			after := time.Now()
 
 			if !errors.Is(err, tt.want) {
 				t.Fatalf("err = %v, want %v", err, tt.want)
@@ -149,33 +123,65 @@ func TestSignIn(t *testing.T) {
 				if user != nil {
 					t.Errorf("user = %+v, want nil", user)
 				}
+				if token != "" {
+					t.Error("got a token after a failed sign-in")
+				}
+				if len(sessions.Created) != 0 {
+					t.Errorf("sessions = %+v, want none after a failed sign-in", sessions.Created)
+				}
 				return
 			}
 			if user == nil || user.ID != stored.ID {
 				t.Errorf("user = %+v, want %+v", user, stored)
+			}
+			if len(sessions.Created) != 1 {
+				t.Fatalf("created %d sessions, want 1", len(sessions.Created))
+			}
+			got := sessions.Created[0]
+			if got.UserID != stored.ID {
+				t.Errorf("session user = %q, want %q", got.UserID, stored.ID)
+			}
+			if token == "" || got.TokenHash != hashToken(token) {
+				t.Errorf("stored hash %q does not match the returned token", got.TokenHash)
+			}
+			if got.ExpiresAt.Before(before.Add(SessionDuration)) || got.ExpiresAt.After(after.Add(SessionDuration)) {
+				t.Errorf("expiresAt = %v, want %v after sign-in", got.ExpiresAt, SessionDuration)
 			}
 		})
 	}
 }
 
 func TestSignIn_UnexpectedError(t *testing.T) {
+	const password = "password1"
+	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
 	dbErr := errors.New("db down")
 	tests := []struct {
-		name string
-		repo *fakeUserRepository
-		want error
+		name     string
+		repo     *repositorytest.FakeUserRepository
+		sessions *repositorytest.FakeSessionRepository
+		want     error
 	}{
-		{"repository error", &fakeUserRepository{err: dbErr}, dbErr},
+		{"user repository error", &repositorytest.FakeUserRepository{Err: dbErr}, &repositorytest.FakeSessionRepository{}, dbErr},
+		{
+			"session repository error",
+			&repositorytest.FakeUserRepository{User: &model.User{ID: "user-id", Email: "a@example.com", HashedPassword: string(hash)}},
+			&repositorytest.FakeSessionRepository{Err: dbErr},
+			dbErr,
+		},
 		{
 			"broken stored hash",
-			&fakeUserRepository{user: &model.User{Email: "a@example.com", HashedPassword: "broken"}},
+			&repositorytest.FakeUserRepository{User: &model.User{Email: "a@example.com", HashedPassword: "broken"}},
+			&repositorytest.FakeSessionRepository{},
 			bcrypt.ErrHashTooShort,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			_, err := NewAuthService(tt.repo).SignIn(context.Background(), "a@example.com", "password1")
+			_, _, err := NewAuthService(tt.repo, tt.sessions).SignIn(context.Background(), "a@example.com", password)
 
 			if !errors.Is(err, tt.want) {
 				t.Errorf("err = %v, want it to wrap %v", err, tt.want)

@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"log/slog"
+	"my_travel_backend/internal/model"
 	"my_travel_backend/internal/service"
 	"net/http"
 
@@ -31,10 +32,30 @@ type signInRequest struct {
 	Password string `json:"password"`
 }
 
+// signInResponse has the user's fields at the top level. Token is empty for web
+// clients, which get it as a cookie instead.
+type signInResponse struct {
+	*model.User
+	Token string `json:"token,omitempty"`
+}
+
 const sessionCookie = "session"
 
 func isWeb(r *http.Request) bool {
 	return r.Header.Get("X-Client") == "web"
+}
+
+// setSessionCookie is HttpOnly so that scripts on the page can't read the token.
+func setSessionCookie(w http.ResponseWriter, token string) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookie,
+		Value:    token,
+		Path:     "/",
+		MaxAge:   int(service.SessionDuration.Seconds()),
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
 }
 
 // json.Decode vs json.Unmarshal
@@ -65,14 +86,22 @@ func (h *AuthHandler) SignIn(c *gin.Context) {
 		return
 	}
 
-	user, err := h.authService.SignIn(c.Request.Context(), req.Email, req.Password)
+	user, token, err := h.authService.SignIn(c.Request.Context(), req.Email, req.Password)
 	if err != nil {
 		respondError(c, h.logger, err)
 		return
 	}
 
-	h.logger.Info("Signin: success", "user_id", user.ID, "web", isWeb(c.Request))
-	c.JSON(http.StatusOK, user)
+	web := isWeb(c.Request)
+	h.logger.Info("Signin: success", "user_id", user.ID, "web", web)
+
+	res := signInResponse{User: user}
+	if web {
+		setSessionCookie(c.Writer, token)
+	} else {
+		res.Token = token
+	}
+	c.JSON(http.StatusOK, res)
 }
 
 func (h *AuthHandler) Me(c *gin.Context) {

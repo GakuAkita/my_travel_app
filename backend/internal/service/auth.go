@@ -21,6 +21,9 @@ const (
 	maxPasswordLen = 72 // bcrypt accepts at most 72 bytes
 )
 
+// SessionDuration is how long a session lasts after sign-in.
+const SessionDuration = 30 * 24 * time.Hour
+
 type AuthService struct {
 	userRepo    repository.IUserRepository
 	sessionRepo repository.ISessionRepository
@@ -54,33 +57,47 @@ func (s *AuthService) SignUp(ctx context.Context, email, password string) (*mode
 	return user, nil
 }
 
-// SignIn returns ErrInvalidCredentials for both an unknown email and a wrong
+// SignIn creates a session and returns the user with the session token. Only the
+// token's hash is stored, so the token can't be recovered later.
+// It returns ErrInvalidCredentials for both an unknown email and a wrong
 // password, so the response doesn't reveal which one was wrong.
-func (s *AuthService) SignIn(ctx context.Context, email, password string) (*model.User, error) {
+func (s *AuthService) SignIn(ctx context.Context, email, password string) (*model.User, string, error) {
 	email = normalizeEmail(email)
 
 	user, err := s.userRepo.FindByEmail(ctx, email)
 	if errors.Is(err, repository.ErrUserNotFound) {
-		return nil, ErrInvalidCredentials
+		return nil, "", ErrInvalidCredentials
 	}
 	if err != nil {
-		return nil, fmt.Errorf("find user: %w", err)
+		return nil, "", fmt.Errorf("find user: %w", err)
 	}
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.HashedPassword), []byte(password))
 	if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
-		return nil, ErrInvalidCredentials
+		return nil, "", ErrInvalidCredentials
 	}
 	if err != nil {
-		return nil, fmt.Errorf("compare password: %w", err)
+		return nil, "", fmt.Errorf("compare password: %w", err)
 	}
 
 	// when signed-in, new session is created. Refresh is done in Me.
 	token := newSessionToken()
-	hashToken := hashToken(token)
-	err = s.sessionRepo.Create(ctx, hashToken, user.ID, time.Now())
+	err = s.sessionRepo.Create(ctx, hashToken(token), user.ID, time.Now().Add(SessionDuration))
 	if err != nil {
-		return nil, fmt.Errorf("Session Create: %w", err)
+		return nil, "", fmt.Errorf("create session: %w", err)
+	}
+	return user, token, nil
+}
+
+func (s *AuthService) Me(ctx context.Context, token string) (*model.User, error) {
+	hashedToken := hashToken(token)
+	userID, err := s.sessionRepo.Refresh(ctx, hashedToken, time.Now().Add(SessionDuration))
+	if err != nil {
+		return nil, fmt.Errorf("Get user from session", err)
+	}
+	user, err := s.userRepo.FindById(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("Find user", err)
 	}
 	return user, nil
 }
