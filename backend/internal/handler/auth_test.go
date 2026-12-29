@@ -40,7 +40,7 @@ func (r *fakeUserRepository) FindByEmail(ctx context.Context, email string) (*mo
 	return r.user, nil
 }
 
-func newTestAuthHandler(repo repository.UserRepository) *AuthHandler {
+func newTestAuthHandler(repo repository.IUserRepository) *AuthHandler {
 	return NewAuthHandler(slog.New(slog.DiscardHandler), service.NewAuthService(repo))
 }
 

@@ -2,11 +2,15 @@ package service
 
 import (
 	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"my_travel_backend/internal/model"
 	"my_travel_backend/internal/repository"
 	"strings"
+	"time"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -18,11 +22,12 @@ const (
 )
 
 type AuthService struct {
-	userRepo repository.UserRepository
+	userRepo    repository.IUserRepository
+	sessionRepo repository.ISessionRepository
 }
 
-func NewAuthService(userRepo repository.UserRepository) *AuthService {
-	return &AuthService{userRepo: userRepo}
+func NewAuthService(userRepo repository.IUserRepository, sessionRepo repository.ISessionRepository) *AuthService {
+	return &AuthService{userRepo: userRepo, sessionRepo: sessionRepo}
 }
 
 func (s *AuthService) SignUp(ctx context.Context, email, password string) (*model.User, error) {
@@ -69,6 +74,14 @@ func (s *AuthService) SignIn(ctx context.Context, email, password string) (*mode
 	if err != nil {
 		return nil, fmt.Errorf("compare password: %w", err)
 	}
+
+	// when signed-in, new session is created. Refresh is done in Me.
+	token := newSessionToken()
+	hashToken := hashToken(token)
+	err = s.sessionRepo.Create(ctx, hashToken, user.ID, time.Now())
+	if err != nil {
+		return nil, fmt.Errorf("Session Create: %w", err)
+	}
 	return user, nil
 }
 
@@ -76,4 +89,13 @@ func (s *AuthService) SignIn(ctx context.Context, email, password string) (*mode
 // is always found again.
 func normalizeEmail(email string) string {
 	return strings.ToLower(strings.TrimSpace(email))
+}
+
+func newSessionToken() string {
+	return rand.Text()
+}
+
+func hashToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
 }
