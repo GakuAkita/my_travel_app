@@ -6,6 +6,8 @@ import (
 	"my_travel_backend/internal/model"
 )
 
+// sqlc can generate go code from SQL. It might be helpful. https://docs.sqlc.dev/en/latest/
+
 type UserRepository struct {
 }
 

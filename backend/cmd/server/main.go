@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"log/slog"
 	"my_travel_backend/internal/handler"
 	"my_travel_backend/internal/repository/postgres"
@@ -26,6 +27,18 @@ const apiPrefix = "/travel/api"
 
 func main() {
 	logger := newLogger()
+
+	dburl := os.Getenv("DATABASE_URL")
+	if dburl == "" {
+		logger.Error("DATABASE_URL must be defined.")
+		os.Exit(1)
+	}
+	pool, err := postgres.Open(context.Background(), dburl)
+	if err != nil {
+		logger.Error("Failed to open postgre:%w", err)
+		os.Exit(1)
+	}
+	defer pool.Close()
 	userRepo := postgres.NewUserRepository()
 	sessionRepo := postgres.NewSessionRepository()
 	authService := service.NewAuthService(userRepo, sessionRepo)
@@ -46,7 +59,7 @@ func main() {
 	// }
 
 	logger.Info("Server is running on port", "port", portNumber)
-	err := router.Run(portNumber)
+	err = router.Run(portNumber)
 	if err != nil {
 		logger.Error("Failed to start server", "error", err)
 	}
