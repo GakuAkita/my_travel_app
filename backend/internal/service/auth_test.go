@@ -200,26 +200,29 @@ func TestMe(t *testing.T) {
 		Email: "samp@gmail.com",
 	}
 	token := "hash"
-	s := NewAuthService(
-		&repositorytest.FakeUserRepository{
-			User: &sampleUser,
-		},
-		&repositorytest.FakeSessionRepository{
-			Created: []repositorytest.FakeSession{
-				{
-					TokenHash: hashToken(token),
-					UserID:    sampleUser.ID,
-					ExpiresAt: time.Now().Add(SessionDuration),
-				},
+	sessions := &repositorytest.FakeSessionRepository{
+		Created: []repositorytest.FakeSession{
+			{
+				TokenHash: hashToken(token),
+				UserID:    sampleUser.ID,
+				// Shorter than SessionDuration, so that the refresh is visible.
+				ExpiresAt: time.Now().Add(time.Hour),
 			},
 		},
-	)
+	}
+	s := NewAuthService(&repositorytest.FakeUserRepository{User: &sampleUser}, sessions)
 
+	before := time.Now()
 	user, err := s.Me(context.Background(), token)
+	after := time.Now()
 	if err != nil {
-		t.Error("Me should be no error.")
+		t.Fatalf("unexpected error: %v", err)
 	}
 	if user.ID != sampleUser.ID {
-		t.Error("User is not taken properly.")
+		t.Errorf("user ID = %q, want %q", user.ID, sampleUser.ID)
+	}
+	got := sessions.Created[0].ExpiresAt
+	if got.Before(before.Add(SessionDuration)) || got.After(after.Add(SessionDuration)) {
+		t.Errorf("expiresAt = %v, want %v after the call", got, SessionDuration)
 	}
 }

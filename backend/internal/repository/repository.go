@@ -8,7 +8,10 @@ import (
 )
 
 // ErrUserNotFound is returned when no user matches the lookup.
-var ErrUserNotFound = errors.New("user not found")
+var (
+	ErrUserNotFound    = errors.New("user not found")
+	ErrSessionNotFound = errors.New("session not found")
+)
 
 type IUserRepository interface {
 	Create(ctx context.Context, email string, hashedPassword string) (*model.User, error)

@@ -2,14 +2,14 @@ package repositorytest
 
 import (
 	"context"
-	"errors"
 	"my_travel_backend/internal/model"
 	"my_travel_backend/internal/repository"
+	"slices"
 	"time"
 )
 
-// FakeUserRepository creates the user it is given and finds only user.
-// If err is set, every method returns it.
+// FakeUserRepository creates the user it is given and finds only User.
+// If Err is set, every method returns it.
 type FakeUserRepository struct {
 	User   *model.User
 	Err    error
@@ -39,15 +39,17 @@ func (r *FakeUserRepository) FindByEmail(ctx context.Context, email string) (*mo
 }
 
 func (r *FakeUserRepository) FindById(ctx context.Context, id string) (*model.User, error) {
-	if r.User.ID == id {
-		return r.User, nil
-	} else {
+	if r.Err != nil {
+		return nil, r.Err
+	}
+	if r.User == nil || r.User.ID != id {
 		return nil, repository.ErrUserNotFound
 	}
+	return r.User, nil
 }
 
 // FakeSessionRepository records the sessions it is asked to create.
-// If err is set, every method returns it.
+// If Err is set, every method returns it.
 type FakeSessionRepository struct {
 	Err     error
 	Created []FakeSession
@@ -71,20 +73,33 @@ func (r *FakeSessionRepository) Refresh(ctx context.Context, tokenHash string, e
 	if r.Err != nil {
 		return "", r.Err
 	}
-	for _, session := range r.Created {
+	for i := range r.Created {
+		session := &r.Created[i]
+		if session.TokenHash == tokenHash && session.ExpiresAt.After(time.Now()) {
+			session.ExpiresAt = expiresAt
+			return session.UserID, nil
+		}
+	}
+	return "", repository.ErrSessionNotFound
+}
+
+// Delete removes the session. Deleting a session that doesn't exist is not an error.
+func (r *FakeSessionRepository) Delete(ctx context.Context, tokenHash string) error {
+	if r.Err != nil {
+		return r.Err
+	}
+
+	var index int = -1
+	for i := range r.Created {
+		session := &r.Created[i]
 		if session.TokenHash == tokenHash {
-			if session.UserID != "" {
-				return session.UserID, r.Err
-			} else {
-				return "", errors.New("This is FakeSessionRepository error. The user id in Created should not be empty!")
-			}
+			index = i
+			break
 		}
 	}
 
-	return "", repository.ErrUserNotFound
-}
-
-func (r *FakeSessionRepository) Delete(ctx context.Context, tokenHash string) error {
-	// Check if the tokenHash exists in Created.
-	return r.Err
+	if index != -1 {
+		r.Created = slices.Delete(r.Created, index, index+1)
+	}
+	return nil
 }
