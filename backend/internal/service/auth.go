@@ -93,11 +93,11 @@ func (s *AuthService) Me(ctx context.Context, token string) (*model.User, error)
 	hashedToken := hashToken(token)
 	userID, err := s.sessionRepo.Refresh(ctx, hashedToken, time.Now().Add(SessionDuration))
 	if err != nil {
-		return nil, fmt.Errorf("Get user from session", err)
+		return nil, fmt.Errorf("Get user from session: %w", err)
 	}
 	user, err := s.userRepo.FindById(ctx, userID)
 	if err != nil {
-		return nil, fmt.Errorf("Find user", err)
+		return nil, fmt.Errorf("Find user: %w", err)
 	}
 	return user, nil
 }

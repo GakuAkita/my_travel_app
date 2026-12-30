@@ -2,6 +2,7 @@ package repositorytest
 
 import (
 	"context"
+	"errors"
 	"my_travel_backend/internal/model"
 	"my_travel_backend/internal/repository"
 	"time"
@@ -67,9 +68,23 @@ func (r *FakeSessionRepository) Create(ctx context.Context, tokenHash string, us
 }
 
 func (r *FakeSessionRepository) Refresh(ctx context.Context, tokenHash string, expiresAt time.Time) (string, error) {
-	return "userid", r.Err
+	if r.Err != nil {
+		return "", r.Err
+	}
+	for _, session := range r.Created {
+		if session.TokenHash == tokenHash {
+			if session.UserID != "" {
+				return session.UserID, r.Err
+			} else {
+				return "", errors.New("This is FakeSessionRepository error. The user id in Created should not be empty!")
+			}
+		}
+	}
+
+	return "", repository.ErrUserNotFound
 }
 
 func (r *FakeSessionRepository) Delete(ctx context.Context, tokenHash string) error {
+	// Check if the tokenHash exists in Created.
 	return r.Err
 }

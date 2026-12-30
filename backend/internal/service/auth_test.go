@@ -110,7 +110,7 @@ func TestSignIn(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			sessions := &repositorytest.FakeSessionRepository{}
-			 s := NewAuthService(&repositorytest.FakeUserRepository{User: stored}, sessions)
+			s := NewAuthService(&repositorytest.FakeUserRepository{User: stored}, sessions)
 
 			before := time.Now()
 			user, token, err := s.SignIn(context.Background(), tt.email, tt.password)
@@ -191,5 +191,35 @@ func TestSignIn_UnexpectedError(t *testing.T) {
 				t.Errorf("err = %v, want a non-AppError", err)
 			}
 		})
+	}
+}
+
+func TestMe(t *testing.T) {
+	sampleUser := model.User{
+		ID:    "Samp",
+		Email: "samp@gmail.com",
+	}
+	token := "hash"
+	s := NewAuthService(
+		&repositorytest.FakeUserRepository{
+			User: &sampleUser,
+		},
+		&repositorytest.FakeSessionRepository{
+			Created: []repositorytest.FakeSession{
+				{
+					TokenHash: hashToken(token),
+					UserID:    sampleUser.ID,
+					ExpiresAt: time.Now().Add(SessionDuration),
+				},
+			},
+		},
+	)
+
+	user, err := s.Me(context.Background(), token)
+	if err != nil {
+		t.Error("Me should be no error.")
+	}
+	if user.ID != sampleUser.ID {
+		t.Error("User is not taken properly.")
 	}
 }
