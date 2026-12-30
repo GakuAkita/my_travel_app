@@ -35,11 +35,11 @@ func main() {
 	}
 	pool, err := postgres.Open(context.Background(), dburl)
 	if err != nil {
-		logger.Error("Failed to open postgre:%w", err)
+		logger.Error("Failed to open postgres:", "err", err)
 		os.Exit(1)
 	}
 	defer pool.Close()
-	userRepo := postgres.NewUserRepository()
+	userRepo := postgres.NewUserRepository(pool)
 	sessionRepo := postgres.NewSessionRepository()
 	authService := service.NewAuthService(userRepo, sessionRepo)
 	authHandler := handler.NewAuthHandler(logger, authService)
