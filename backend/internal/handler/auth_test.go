@@ -28,11 +28,17 @@ func post(h gin.HandlerFunc, body string) *httptest.ResponseRecorder {
 
 // postAs is post with the X-Client header set to client.
 func postAs(h gin.HandlerFunc, client, body string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
+	req.Header.Set("X-Client", client)
+	return serve(h, req)
+}
+
+// serve calls h with req and returns the recorded response.
+func serve(h gin.HandlerFunc, req *http.Request) *httptest.ResponseRecorder {
 	gin.SetMode(gin.TestMode)
 	rec := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(rec)
-	c.Request = httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
-	c.Request.Header.Set("X-Client", client)
+	c.Request = req
 	h(c)
 	return rec
 }
@@ -161,5 +167,135 @@ func TestSignIn_Error(t *testing.T) {
 				t.Errorf("message = %v, want %q", got, tt.wantMessage)
 			}
 		})
+	}
+}
+
+// signedIn returns a handler with one signed-in user, the user's session token,
+// and the session repository behind the handler.
+func signedIn(t *testing.T) (*AuthHandler, string, *repositorytest.FakeSessionRepository) {
+	t.Helper()
+	hash, err := bcrypt.GenerateFromPassword([]byte("password1"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions := &repositorytest.FakeSessionRepository{}
+	h := newTestAuthHandler(&repositorytest.FakeUserRepository{
+		User: &model.User{ID: "user-id", Email: "a@example.com", HashedPassword: string(hash)},
+	}, sessions)
+
+	rec := post(h.SignIn, `{"email":"a@example.com","password":"password1"}`)
+	token, _ := decodeBody(t, rec)["token"].(string)
+	if token == "" {
+		t.Fatalf("sign-in returned no token, status: %d, body: %s", rec.Code, rec.Body)
+	}
+	return h, token, sessions
+}
+
+func bearerRequest(token string) *http.Request {
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	return req
+}
+
+func webRequest(token string) *http.Request {
+	req := httptest.NewRequest(http.MethodGet, "/", nil)
+	req.Header.Set("X-Client", "web")
+	req.AddCookie(&http.Cookie{Name: sessionCookie, Value: token})
+	return req
+}
+
+// checkMeBody checks that rec has the signed-in user and no secrets.
+func checkMeBody(t *testing.T, rec *httptest.ResponseRecorder) {
+	t.Helper()
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d, body: %s", rec.Code, http.StatusOK, rec.Body)
+	}
+	body := decodeBody(t, rec)
+	if body["user_id"] != "user-id" || body["email"] != "a@example.com" {
+		t.Errorf("unexpected body: %v", body)
+	}
+	if strings.Contains(rec.Body.String(), "$2a$") {
+		t.Error("response contains the password hash")
+	}
+}
+
+func TestMe_Mobile(t *testing.T) {
+	h, token, _ := signedIn(t)
+
+	rec := serve(h.Me, bearerRequest(token))
+
+	checkMeBody(t, rec)
+	if cookies := rec.Result().Cookies(); len(cookies) != 0 {
+		t.Errorf("cookies = %v, want none for a non-web client", cookies)
+	}
+}
+
+// The session is extended in the database, so the browser's cookie must be too.
+func TestMe_WebExtendsCookie(t *testing.T) {
+	h, token, _ := signedIn(t)
+
+	rec := serve(h.Me, webRequest(token))
+
+	checkMeBody(t, rec)
+	cookies := rec.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("got %d cookies, want 1", len(cookies))
+	}
+	c := cookies[0]
+	if c.Name != sessionCookie || c.Value != token {
+		t.Errorf("cookie = %v, want %q with the same token", c, sessionCookie)
+	}
+	if want := int(service.SessionDuration.Seconds()); c.MaxAge != want {
+		t.Errorf("MaxAge = %d, want %d", c.MaxAge, want)
+	}
+}
+
+func TestMe_Error(t *testing.T) {
+	h, token, _ := signedIn(t)
+	noPrefix := httptest.NewRequest(http.MethodGet, "/", nil)
+	noPrefix.Header.Set("Authorization", token)
+	webNoCookie := httptest.NewRequest(http.MethodGet, "/", nil)
+	webNoCookie.Header.Set("X-Client", "web")
+
+	tests := []struct {
+		name string
+		req  *http.Request
+	}{
+		{"no Authorization header", httptest.NewRequest(http.MethodGet, "/", nil)},
+		{"no Bearer prefix", noPrefix},
+		{"unknown token", bearerRequest("unknown")},
+		{"web without a cookie", webNoCookie},
+		{"web with an unknown token", webRequest("unknown")},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := serve(h.Me, tt.req)
+
+			if rec.Code != http.StatusUnauthorized {
+				t.Errorf("status = %d, want %d", rec.Code, http.StatusUnauthorized)
+			}
+			if got := decodeBody(t, rec)["message"]; got != "authentication required" {
+				t.Errorf("message = %v, want %q", got, "authentication required")
+			}
+			if cookies := rec.Result().Cookies(); len(cookies) != 0 {
+				t.Errorf("cookies = %v, want none", cookies)
+			}
+		})
+	}
+}
+
+// A database failure must not be a 401, or the client would sign the user out.
+func TestMe_RepositoryErrorIsHidden(t *testing.T) {
+	h, token, sessions := signedIn(t)
+	sessions.Err = errors.New("db down")
+
+	rec := serve(h.Me, bearerRequest(token))
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
+	}
+	if got := decodeBody(t, rec)["message"]; got != "internal server error" {
+		t.Errorf("message = %v, want %q", got, "internal server error")
 	}
 }
