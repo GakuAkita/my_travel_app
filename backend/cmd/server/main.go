@@ -27,7 +27,8 @@ const apiPrefix = "/travel/api"
 func main() {
 	logger := newLogger()
 	userRepo := postgres.NewUserRepository()
-	authService := service.NewAuthService(userRepo)
+	sessionRepo := postgres.NewSessionRepository()
+	authService := service.NewAuthService(userRepo, sessionRepo)
 	authHandler := handler.NewAuthHandler(logger, authService)
 	logger.Info("Start of main")
 

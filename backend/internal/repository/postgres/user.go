@@ -20,3 +20,7 @@ func (r *UserRepository) Create(ctx context.Context, email string, password stri
 func (r *UserRepository) FindByEmail(ctx context.Context, email string) (*model.User, error) {
 	return nil, errors.New("postgres: FindByEmail not implemented")
 }
+
+func (r *UserRepository) FindById(ctx context.Context, id string) (*model.User, error) {
+	return nil, errors.New("Not implemented")
+}
