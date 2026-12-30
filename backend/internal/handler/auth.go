@@ -6,6 +6,7 @@ import (
 	"my_travel_backend/internal/model"
 	"my_travel_backend/internal/service"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -22,19 +23,19 @@ func NewAuthHandler(logger *slog.Logger, authService *service.AuthService) *Auth
 	}
 }
 
-type signUpRequest struct {
+type SignUpRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
 
-type signInRequest struct {
+type SignInRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
 
-// signInResponse has the user's fields at the top level. Token is empty for web
+// SignInResponse has the user's fields at the top level. Token is empty for web
 // clients, which get it as a cookie instead.
-type signInResponse struct {
+type SignInResponse struct {
 	*model.User
 	Token string `json:"token,omitempty"`
 }
@@ -61,7 +62,7 @@ func setSessionCookie(w http.ResponseWriter, token string) {
 // json.Decode vs json.Unmarshal
 // https://stackoverflow.com/questions/21197239/decoding-json-using-json-unmarshal-vs-json-newdecoder-decode
 func (h *AuthHandler) SignUp(c *gin.Context) {
-	var req signUpRequest
+	var req SignUpRequest
 	err := json.NewDecoder(c.Request.Body).Decode(&req)
 	if err != nil {
 		h.logger.Warn("signup: invalid body", "err", err)
@@ -78,7 +79,7 @@ func (h *AuthHandler) SignUp(c *gin.Context) {
 }
 
 func (h *AuthHandler) SignIn(c *gin.Context) {
-	var req signInRequest
+	var req SignInRequest
 	err := json.NewDecoder(c.Request.Body).Decode(&req)
 	if err != nil {
 		h.logger.Warn("signin: invalid body", "err", err)
@@ -95,7 +96,7 @@ func (h *AuthHandler) SignIn(c *gin.Context) {
 	web := isWeb(c.Request)
 	h.logger.Info("Signin: success", "user_id", user.ID, "web", web)
 
-	res := signInResponse{User: user}
+	res := SignInResponse{User: user}
 	if web {
 		setSessionCookie(c.Writer, token)
 	} else {
@@ -104,5 +105,33 @@ func (h *AuthHandler) SignIn(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
+func readSessionToken(r *http.Request) string {
+	if isWeb(r) {
+		cookie, err := r.Cookie(sessionCookie)
+		if err != nil {
+			return ""
+		}
+		return cookie.Value
+	} else {
+		token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+		if !ok {
+			return ""
+		}
+		return token
+	}
+}
+
 func (h *AuthHandler) Me(c *gin.Context) {
+	// using Header to pass token is simple and "standard"
+	token := readSessionToken(c.Request)
+	user, err := h.authService.Me(c.Request.Context(), token)
+	if err != nil {
+		respondError(c, h.logger, err)
+		return
+	}
+	if isWeb(c.Request) {
+		// Ask again to extend the session expiration date.
+		setSessionCookie(c.Writer, token)
+	}
+	c.JSON(http.StatusOK, user)
 }

@@ -37,7 +37,7 @@ func main() {
 		v1 := router.Group(apiPrefix + "/v1")
 		v1.POST("/signup", authHandler.SignUp)
 		v1.POST("/signin", authHandler.SignIn)
-		v1.POST("/me", authHandler.Me)
+		v1.GET("/me", authHandler.Me)
 	}
 
 	// if v2 is available in the future,

@@ -102,9 +102,9 @@ func (s *AuthService) Me(ctx context.Context, token string) (*model.User, error)
 	}
 	user, err := s.userRepo.FindById(ctx, userID)
 	if errors.Is(err, repository.ErrUserNotFound) {
-		return nil, fmt.Errorf("Found session, but no user", ErrUnauthenticated)
+		return nil, fmt.Errorf("Found session, but no user: %w", ErrUnauthenticated)
 	} else if err != nil {
-		return nil, fmt.Errorf("Find user: %w", ErrUnauthenticated)
+		return nil, fmt.Errorf("Find user: %w", err)
 	}
 	return user, nil
 }
