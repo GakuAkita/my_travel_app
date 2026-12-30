@@ -226,3 +226,50 @@ func TestMe(t *testing.T) {
 		t.Errorf("expiresAt = %v, want %v after the call", got, SessionDuration)
 	}
 }
+
+func TestMe_Error(t *testing.T) {
+	const token = "token"
+	dbErr := errors.New("db down")
+	user := &model.User{ID: "user-id"}
+	found := &repositorytest.FakeUserRepository{User: user}
+	session := func(expiresIn time.Duration) *repositorytest.FakeSessionRepository {
+		return &repositorytest.FakeSessionRepository{Created: []repositorytest.FakeSession{
+			{TokenHash: hashToken(token), UserID: user.ID, ExpiresAt: time.Now().Add(expiresIn)},
+		}}
+	}
+
+	tests := []struct {
+		name     string
+		token    string
+		users    *repositorytest.FakeUserRepository
+		sessions *repositorytest.FakeSessionRepository
+		want     error
+		// Only an AppError reaches the client. Any other error becomes a 500,
+		// so that a database failure doesn't sign the user out.
+		wantAppErr bool
+	}{
+		{"empty token", "", found, session(time.Hour), ErrUnauthenticated, true},
+		{"unknown token", "other", found, session(time.Hour), ErrUnauthenticated, true},
+		{"expired session", token, found, session(-time.Hour), ErrUnauthenticated, true},
+		{"user no longer exists", token, &repositorytest.FakeUserRepository{}, session(time.Hour), ErrUnauthenticated, true},
+		{"session repository error", token, found, &repositorytest.FakeSessionRepository{Err: dbErr}, dbErr, false},
+		{"user repository error", token, &repositorytest.FakeUserRepository{Err: dbErr}, session(time.Hour), dbErr, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := NewAuthService(tt.users, tt.sessions).Me(context.Background(), tt.token)
+
+			if !errors.Is(err, tt.want) {
+				t.Errorf("err = %v, want it to wrap %v", err, tt.want)
+			}
+			var appErr *AppError
+			if errors.As(err, &appErr) != tt.wantAppErr {
+				t.Errorf("err = %v, want AppError = %v", err, tt.wantAppErr)
+			}
+			if got != nil {
+				t.Errorf("user = %+v, want nil", got)
+			}
+		})
+	}
+}

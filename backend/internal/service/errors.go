@@ -33,4 +33,6 @@ var (
 	ErrInvalidPassword    = newError(KindInvalid, "password must be 8-72 characters")
 	ErrEmailTaken         = newError(KindConflict, "email already registered")
 	ErrInvalidCredentials = newError(KindUnauthorized, "incorrect email or password")
+
+	ErrUnauthenticated = newError(KindUnauthorized, "authentication required")
 )

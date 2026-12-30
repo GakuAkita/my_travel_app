@@ -90,14 +90,21 @@ func (s *AuthService) SignIn(ctx context.Context, email, password string) (*mode
 }
 
 func (s *AuthService) Me(ctx context.Context, token string) (*model.User, error) {
+	if token == "" {
+		return nil, fmt.Errorf("empty token:%w", ErrUnauthenticated)
+	}
 	hashedToken := hashToken(token)
 	userID, err := s.sessionRepo.Refresh(ctx, hashedToken, time.Now().Add(SessionDuration))
-	if err != nil {
+	if errors.Is(err, repository.ErrSessionNotFound) {
+		return nil, fmt.Errorf("session not found: %w", ErrUnauthenticated)
+	} else if err != nil {
 		return nil, fmt.Errorf("Get user from session: %w", err)
 	}
 	user, err := s.userRepo.FindById(ctx, userID)
-	if err != nil {
-		return nil, fmt.Errorf("Find user: %w", err)
+	if errors.Is(err, repository.ErrUserNotFound) {
+		return nil, fmt.Errorf("Found session, but no user", ErrUnauthenticated)
+	} else if err != nil {
+		return nil, fmt.Errorf("Find user: %w", ErrUnauthenticated)
 	}
 	return user, nil
 }
