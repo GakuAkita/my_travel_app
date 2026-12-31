@@ -299,3 +299,95 @@ func TestMe_RepositoryErrorIsHidden(t *testing.T) {
 		t.Errorf("message = %v, want %q", got, "internal server error")
 	}
 }
+
+func TestSignOut_Mobile(t *testing.T) {
+	h, token, sessions := signedIn(t)
+
+	rec := serve(h.SignOut, bearerRequest(token))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d, body: %s", rec.Code, http.StatusOK, rec.Body)
+	}
+	if len(sessions.Created) != 0 {
+		t.Errorf("sessions = %+v, want none after sign-out", sessions.Created)
+	}
+	if cookies := rec.Result().Cookies(); len(cookies) != 0 {
+		t.Errorf("cookies = %v, want none for a non-web client", cookies)
+	}
+	if rec := serve(h.Me, bearerRequest(token)); rec.Code != http.StatusUnauthorized {
+		t.Errorf("Me after sign-out: status = %d, want %d", rec.Code, http.StatusUnauthorized)
+	}
+}
+
+func TestSignOut_WebClearsCookie(t *testing.T) {
+	h, token, sessions := signedIn(t)
+
+	rec := serve(h.SignOut, webRequest(token))
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d, body: %s", rec.Code, http.StatusOK, rec.Body)
+	}
+	if len(sessions.Created) != 0 {
+		t.Errorf("sessions = %+v, want none after sign-out", sessions.Created)
+	}
+	cookies := rec.Result().Cookies()
+	if len(cookies) != 1 {
+		t.Fatalf("got %d cookies, want 1", len(cookies))
+	}
+	c := cookies[0]
+	// The browser only replaces its cookie if the name and path are the same.
+	if c.Name != sessionCookie || c.Path != "/" {
+		t.Errorf("cookie = %v, want %q with path /", c, sessionCookie)
+	}
+	if c.Value != "" || c.MaxAge >= 0 {
+		t.Errorf("cookie = %v, want an empty value that expires now", c)
+	}
+}
+
+// Without a token the session can't be ended, so the client must not be told
+// that it was.
+func TestSignOut_NoToken(t *testing.T) {
+	webNoCookie := httptest.NewRequest(http.MethodPost, "/", nil)
+	webNoCookie.Header.Set("X-Client", "web")
+
+	tests := []struct {
+		name string
+		req  *http.Request
+	}{
+		{"no Authorization header", httptest.NewRequest(http.MethodPost, "/", nil)},
+		{"web without a cookie", webNoCookie},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h, _, sessions := signedIn(t)
+
+			rec := serve(h.SignOut, tt.req)
+
+			if rec.Code != http.StatusUnauthorized {
+				t.Errorf("status = %d, want %d", rec.Code, http.StatusUnauthorized)
+			}
+			if len(sessions.Created) != 1 {
+				t.Errorf("got %d sessions, want 1", len(sessions.Created))
+			}
+		})
+	}
+}
+
+// The session is still alive, so the browser must keep the cookie to try again.
+func TestSignOut_RepositoryErrorKeepsCookie(t *testing.T) {
+	h, token, sessions := signedIn(t)
+	sessions.Err = errors.New("db down")
+
+	rec := serve(h.SignOut, webRequest(token))
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Errorf("status = %d, want %d", rec.Code, http.StatusInternalServerError)
+	}
+	if got := decodeBody(t, rec)["message"]; got != "internal server error" {
+		t.Errorf("message = %v, want %q", got, "internal server error")
+	}
+	if cookies := rec.Result().Cookies(); len(cookies) != 0 {
+		t.Errorf("cookies = %v, want none", cookies)
+	}
+}

@@ -59,6 +59,18 @@ func setSessionCookie(w http.ResponseWriter, token string) {
 	})
 }
 
+func clearSessionCookie(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{
+		Name:     sessionCookie,
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		Secure:   true,
+		SameSite: http.SameSiteLaxMode,
+	})
+}
+
 // json.Decode vs json.Unmarshal
 // https://stackoverflow.com/questions/21197239/decoding-json-using-json-unmarshal-vs-json-newdecoder-decode
 func (h *AuthHandler) SignUp(c *gin.Context) {
@@ -143,5 +155,8 @@ func (h *AuthHandler) SignOut(c *gin.Context) {
 		respondError(c, h.logger, err)
 		return
 	}
-	c.JSON(http.StatusOK, nil)
+	if isWeb(c.Request) {
+		clearSessionCookie(c.Writer)
+	}
+	c.Status(http.StatusNoContent)
 }

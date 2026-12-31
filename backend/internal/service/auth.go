@@ -137,7 +137,7 @@ func newSessionToken() string {
 
 func hashTokenWithCheck(token string) (string, error) {
 	if token == "" {
-		return "", fmt.Errorf("empty tokne:%w", ErrUnauthenticated)
+		return "", fmt.Errorf("empty token:%w", ErrUnauthenticated)
 	}
 	return hashToken(token), nil
 }

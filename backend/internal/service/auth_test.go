@@ -273,3 +273,53 @@ func TestMe_Error(t *testing.T) {
 		})
 	}
 }
+
+func TestSignOut(t *testing.T) {
+	const token = "token"
+	dbErr := errors.New("db down")
+
+	tests := []struct {
+		name         string
+		token        string
+		repoErr      error
+		want         error
+		wantAppErr   bool
+		wantSessions []string
+	}{
+		{"only the given session is removed", token, nil, nil, false, []string{"other-device"}},
+		{"unknown token is not an error", "unknown", nil, nil, false, []string{token, "other-device"}},
+		{"empty token", "", nil, ErrUnauthenticated, true, []string{token, "other-device"}},
+		{"repository error", token, dbErr, dbErr, false, []string{token, "other-device"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			expiresAt := time.Now().Add(time.Hour)
+			sessions := &repositorytest.FakeSessionRepository{
+				Err: tt.repoErr,
+				Created: []repositorytest.FakeSession{
+					{TokenHash: hashToken(token), UserID: "user-id", ExpiresAt: expiresAt},
+					{TokenHash: hashToken("other-device"), UserID: "user-id", ExpiresAt: expiresAt},
+				},
+			}
+
+			err := NewAuthService(&repositorytest.FakeUserRepository{}, sessions).SignOut(context.Background(), tt.token)
+
+			if !errors.Is(err, tt.want) {
+				t.Errorf("err = %v, want %v", err, tt.want)
+			}
+			var appErr *AppError
+			if errors.As(err, &appErr) != tt.wantAppErr {
+				t.Errorf("err = %v, want AppError = %v", err, tt.wantAppErr)
+			}
+			if len(sessions.Created) != len(tt.wantSessions) {
+				t.Fatalf("got %d sessions, want %d", len(sessions.Created), len(tt.wantSessions))
+			}
+			for i, want := range tt.wantSessions {
+				if sessions.Created[i].TokenHash != hashToken(want) {
+					t.Errorf("session %d is not the one for %q", i, want)
+				}
+			}
+		})
+	}
+}
