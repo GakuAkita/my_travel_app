@@ -1,0 +1,6 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="main_go.dart" type="FlutterRunConfigurationType" factoryName="Flutter" focusToolWindowBeforeRun="true">
+    <option name="filePath" value="$PROJECT_DIR$/lib/main_go.dart" />
+    <method v="2" />
+  </configuration>
+</component>
