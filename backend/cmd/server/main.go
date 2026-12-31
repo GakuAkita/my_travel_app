@@ -51,6 +51,7 @@ func main() {
 		v1.POST("/signup", authHandler.SignUp)
 		v1.POST("/signin", authHandler.SignIn)
 		v1.GET("/me", authHandler.Me)
+		v1.POST("/signout", authHandler.SignOut)
 	}
 
 	// if v2 is available in the future,

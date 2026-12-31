@@ -27,5 +27,6 @@ type ISessionRepository interface {
 
 	Refresh(ctx context.Context, tokenHash string, expiresAt time.Time) (string, error)
 
+	// Delete removes the session. Deleting a session that doesn't exist is not an error.
 	Delete(ctx context.Context, tokenHash string) error
 }

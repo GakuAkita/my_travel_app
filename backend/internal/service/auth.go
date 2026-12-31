@@ -94,10 +94,10 @@ func (s *AuthService) SignIn(ctx context.Context, email, password string) (*mode
 }
 
 func (s *AuthService) Me(ctx context.Context, token string) (*model.User, error) {
-	if token == "" {
-		return nil, fmt.Errorf("empty token:%w", ErrUnauthenticated)
+	hashedToken, err := hashTokenWithCheck(token)
+	if err != nil {
+		return nil, err
 	}
-	hashedToken := hashToken(token)
 	userID, err := s.sessionRepo.Refresh(ctx, hashedToken, time.Now().Add(SessionDuration))
 	if errors.Is(err, repository.ErrSessionNotFound) {
 		return nil, fmt.Errorf("session not found: %w", ErrUnauthenticated)
@@ -113,6 +113,18 @@ func (s *AuthService) Me(ctx context.Context, token string) (*model.User, error)
 	return user, nil
 }
 
+func (s *AuthService) SignOut(ctx context.Context, token string) error {
+	hashedToken, err := hashTokenWithCheck(token)
+	if err != nil {
+		return err
+	}
+	err = s.sessionRepo.Delete(ctx, hashedToken)
+	if err != nil {
+		return fmt.Errorf("delete session: %w", err)
+	}
+	return nil
+}
+
 // normalizeEmail must be used by both SignUp and SignIn, so that a stored email
 // is always found again.
 func normalizeEmail(email string) string {
@@ -121,6 +133,13 @@ func normalizeEmail(email string) string {
 
 func newSessionToken() string {
 	return rand.Text()
+}
+
+func hashTokenWithCheck(token string) (string, error) {
+	if token == "" {
+		return "", fmt.Errorf("empty tokne:%w", ErrUnauthenticated)
+	}
+	return hashToken(token), nil
 }
 
 func hashToken(token string) string {

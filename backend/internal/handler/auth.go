@@ -135,3 +135,13 @@ func (h *AuthHandler) Me(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, user)
 }
+
+func (h *AuthHandler) SignOut(c *gin.Context) {
+	token := readSessionToken(c.Request)
+	err := h.authService.SignOut(c.Request.Context(), token)
+	if err != nil {
+		respondError(c, h.logger, err)
+		return
+	}
+	c.JSON(http.StatusOK, nil)
+}
