@@ -52,7 +52,11 @@ func (s *AuthService) SignUp(ctx context.Context, email, password string) (*mode
 
 	user, err := s.userRepo.Create(ctx, email, string(hash))
 	if err != nil {
-		return nil, fmt.Errorf("create user: %w", err)
+		if errors.Is(err, repository.ErrUserNotFound) {
+			return nil, fmt.Errorf("Found no user: %w", err)
+		} else {
+			return nil, fmt.Errorf("create user: %w", err)
+		}
 	}
 	return user, nil
 }

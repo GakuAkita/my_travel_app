@@ -24,9 +24,12 @@ func NewUserRepository(pool *pgxpool.Pool) *UserRepository {
 	}
 }
 
+// getOneUserQuery returns the user matching where, or ErrUserNotFound.
+// where is added directly to the SQL, so it must be a constant and never contain
+// user input. Pass the value through arg, which where refers to as $1.
 func (r *UserRepository) getOneUserQuery(ctx context.Context, where string, arg string) (*model.User, error) {
 	var query = "SELECT id,email,hashed_password,name,created_at,last_login FROM users WHERE " + where
-	var u *model.User
+	var u model.User
 	err := r.pool.QueryRow(ctx, query, arg).Scan(&u.ID, &u.Email, &u.HashedPassword, &u.Name, &u.CreatedAt, &u.LastLogin)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, repository.ErrUserNotFound
@@ -34,7 +37,7 @@ func (r *UserRepository) getOneUserQuery(ctx context.Context, where string, arg 
 	if err != nil {
 		return nil, fmt.Errorf("Failed to find user: %w", err)
 	}
-	return u, nil
+	return &u, nil
 }
 
 func (r *UserRepository) Create(ctx context.Context, email string, hashedPassword string) (*model.User, error) {
@@ -52,17 +55,9 @@ func (r *UserRepository) Create(ctx context.Context, email string, hashedPasswor
 }
 
 func (r *UserRepository) FindByEmail(ctx context.Context, email string) (*model.User, error) {
-	u, err := r.getOneUserQuery(ctx, "email=$1", email)
-	if err != nil {
-		return nil, err
-	}
-	return u, nil
+	return r.getOneUserQuery(ctx, "email=$1", email)
 }
 
 func (r *UserRepository) FindById(ctx context.Context, id string) (*model.User, error) {
-	u, err := r.getOneUserQuery(ctx, "id=$1", id)
-	if err != nil {
-		return nil, err
-	}
-	return u, nil
+	return r.getOneUserQuery(ctx, "id=$1", id)
 }
