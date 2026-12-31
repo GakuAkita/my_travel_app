@@ -11,6 +11,7 @@ import (
 var (
 	ErrUserNotFound    = errors.New("user not found")
 	ErrSessionNotFound = errors.New("session not found")
+	ErrEmailTaken      = errors.New("email already exists")
 )
 
 type IUserRepository interface {
