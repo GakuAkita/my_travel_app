@@ -5,4 +5,4 @@ CREATE TABLE users (
     name TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     last_login TIMESTAMPTZ NOT NULL DEFAULT now()
-)
+);
