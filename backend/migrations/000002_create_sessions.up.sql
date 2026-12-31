@@ -5,4 +5,5 @@ CREATE TABLE sessions (
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- This is not mandatory. Just for processing speed
 CREATE INDEX sessions_user_id_idx ON sessions (user_id);
