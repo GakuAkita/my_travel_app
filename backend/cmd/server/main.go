@@ -40,7 +40,7 @@ func main() {
 	}
 	defer pool.Close()
 	userRepo := postgres.NewUserRepository(pool)
-	sessionRepo := postgres.NewSessionRepository()
+	sessionRepo := postgres.NewSessionRepository(pool)
 	authService := service.NewAuthService(userRepo, sessionRepo)
 	authHandler := handler.NewAuthHandler(logger, authService)
 	logger.Info("Start of main")
