@@ -13,7 +13,7 @@ void main() {
     final backend = FakeBackend.seeded(signedIn: false);
     backend.auth.signInWithEmail(email, FakeBackend.demoPassword);
 
-    final auth = AuthRepositoryFake(auth: backend.auth);
+    final auth = AuthRepositoryFake(auth: backend.auth, database: backend.database);
     final userSettings = UserSettingsRepositoryFake(database: backend.database);
     final session = AppSession(authRepository: auth, userSettingsRepository: userSettings);
     addTearDown(session.dispose);

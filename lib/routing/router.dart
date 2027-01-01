@@ -80,20 +80,14 @@ GoRouter createRouter(AppSession session) {
       GoRoute(
         path: Routes.sign_up,
         builder: (context, state) => ChangeNotifierProvider(
-          create: (innerContext) => SignInViewModel(
-            emailAuthRepository: innerContext.read(),
-            googleAuthRepository: innerContext.read(),
-          ),
+          create: (innerContext) => SignInViewModel(authRepository: innerContext.read()),
           builder: (innerContext, _) => SignUpScreen(viewModel: innerContext.read()),
         ),
       ),
       GoRoute(
         path: Routes.sign_in,
         builder: (context, state) => ChangeNotifierProvider(
-          create: (innerContext) => SignInViewModel(
-            emailAuthRepository: innerContext.read(),
-            googleAuthRepository: innerContext.read(),
-          ),
+          create: (innerContext) => SignInViewModel(authRepository: innerContext.read()),
           builder: (innerContext, _) => SignInScreen(viewModel: innerContext.read()),
         ),
       ),
@@ -102,7 +96,7 @@ GoRouter createRouter(AppSession session) {
         builder: (context, state) {
           final String email = state.extra as String? ?? "";
           return ChangeNotifierProvider(
-            create: (innerContext) => ResetPasswordViewModel(emailAuthRepository: innerContext.read()),
+            create: (innerContext) => ResetPasswordViewModel(authRepository: innerContext.read()),
             builder: (innerContext, _) => ResetPasswordScreen(initialEmail: email, viewModel: innerContext.read()),
           );
         },

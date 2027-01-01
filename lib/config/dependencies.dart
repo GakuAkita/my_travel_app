@@ -6,9 +6,6 @@ import 'package:my_travel_app/data/repositories/auth/auth_repository_firebase.da
 import 'package:my_travel_app/data/repositories/balance_info/balance_info_repository.dart';
 import 'package:my_travel_app/data/repositories/balance_info/balance_info_repository_fake.dart';
 import 'package:my_travel_app/data/repositories/balance_info/balance_info_repository_realtimedb.dart';
-import 'package:my_travel_app/data/repositories/email_auth/email_auth_repository.dart';
-import 'package:my_travel_app/data/repositories/email_auth/email_auth_repository_fake.dart';
-import 'package:my_travel_app/data/repositories/email_auth/email_auth_repository_firebase.dart';
 import 'package:my_travel_app/data/repositories/estimated_expense/estimated_expense_repository.dart';
 import 'package:my_travel_app/data/repositories/estimated_expense/estimated_expense_repository_fake.dart';
 import 'package:my_travel_app/data/repositories/estimated_expense/estimated_expense_repository_realtimedb.dart';
@@ -18,9 +15,6 @@ import 'package:my_travel_app/data/repositories/expenses/expense_repository_real
 import 'package:my_travel_app/data/repositories/general_manager/general_manager_repository.dart';
 import 'package:my_travel_app/data/repositories/general_manager/general_manager_repository_fake.dart';
 import 'package:my_travel_app/data/repositories/general_manager/general_manager_repository_realtimedb.dart';
-import 'package:my_travel_app/data/repositories/google_auth/google_auth_repository.dart';
-import 'package:my_travel_app/data/repositories/google_auth/google_auth_repository_fake.dart';
-import 'package:my_travel_app/data/repositories/google_auth/google_auth_repository_firebase.dart';
 import 'package:my_travel_app/data/repositories/group_creator/group_creator_repository.dart';
 import 'package:my_travel_app/data/repositories/group_creator/group_creator_repository_fake.dart';
 import 'package:my_travel_app/data/repositories/group_creator/group_creator_repository_realtimedb.dart';
@@ -90,8 +84,6 @@ List<SingleChildWidget> loggedInRepositoryProviders(BuildContext context) {
 List<SingleChildWidget> _firebaseAppRepositories() {
   return [
     Provider<AuthRepository>(create: (_) => AuthRepositoryFirebase()),
-    Provider<EmailAuthRepository>(create: (_) => EmailAuthRepositoryFirebase()),
-    Provider<GoogleAuthRepository>(create: (_) => GoogleAuthRepositoryFirebase()),
     Provider<UserSettingsRepository>(
       /* こいつだけ変だけど、AppSessionの中で使いたい、 */
       create: (innerContext) {
@@ -108,13 +100,7 @@ List<SingleChildWidget> _firebaseAppRepositories() {
 
 List<SingleChildWidget> _fakeAppRepositories(FakeBackend fake) {
   return [
-    Provider<AuthRepository>(create: (_) => AuthRepositoryFake(auth: fake.auth)),
-    Provider<EmailAuthRepository>(
-      create: (_) => EmailAuthRepositoryFake(auth: fake.auth, database: fake.database),
-    ),
-    Provider<GoogleAuthRepository>(
-      create: (_) => GoogleAuthRepositoryFake(auth: fake.auth, database: fake.database),
-    ),
+    Provider<AuthRepository>(create: (_) => AuthRepositoryFake(auth: fake.auth, database: fake.database)),
     Provider<UserSettingsRepository>(
       create: (_) => UserSettingsRepositoryFake(database: fake.database),
       lazy: false,
