@@ -8,7 +8,13 @@ import '../data/repositories/auth/auth_repository.dart';
 import '../data/repositories/email_auth/email_auth_repository.dart';
 import '../data/repositories/google_auth/google_auth_repository.dart';
 
-List<SingleChildWidget> appProvidersGo() {
+class HostInfo {
+  final String host;
+  final int port;
+  HostInfo({required this.host, required this.port});
+}
+
+List<SingleChildWidget> appProvidersGo(HostInfo hostInfo) {
   return [];
 }
 
