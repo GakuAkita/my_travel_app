@@ -19,15 +19,13 @@ abstract class ItinerarySection with _$ItinerarySection {
 
   const factory ItinerarySection.space({required String id}) = SpaceSection;
 
-  /// !!!! 一度通常の書き方でitinerary_section.g.dartを生成してから、
-  /// 変換用に書き換える。
-  /// freezedはあくまで自動生成だから、ちゃんとフォーマットに従って書かれていないと生成してくれないっぽい。
-  /// 新たにfreezedクラスを作った場合でも毎回一度コメントアウトして生成した後作り直さないといけない。
-  /// まあしょうがない。
-  // factory ItinerarySection.fromJson(Map<String, dynamic> json) => _$ItinerarySectionFromJson(json);
+  /// fromJsonは必ず「=>」で書く。{ }で書くとfreezedがJSON用のコードを生成してくれない。
+  /// 旧データの変換は_migrateLegacyJsonに書く。
+  factory ItinerarySection.fromJson(Map<String, dynamic> json) =>
+      _$ItinerarySectionFromJson(_migrateLegacyJson(json));
 
-  // freezed.dartとg.dartが生成されたらこっちを生き返らせる
-  factory ItinerarySection.fromJson(Map<String, dynamic> json) {
+  /* 旧データの後方互換性 */
+  static Map<String, dynamic> _migrateLegacyJson(Map<String, dynamic> json) {
     Map<String, dynamic> newJson = Map<String, dynamic>.from(json);
 
     /* 旧キー "type" -> "runtimeType" */
@@ -51,7 +49,7 @@ abstract class ItinerarySection with _$ItinerarySection {
       newJson['id'] = const Uuid().v4();
     }
 
-    return _$ItinerarySectionFromJson(newJson);
+    return newJson;
   }
 
   /* staticでemptyを渡せるようにする */

@@ -11,6 +11,34 @@ part of 'itinerary_section.dart';
 
 // dart format off
 T _$identity<T>(T value) => value;
+ItinerarySection _$ItinerarySectionFromJson(
+  Map<String, dynamic> json
+) {
+        switch (json['runtimeType']) {
+                  case 'markdown':
+          return MarkdownSection.fromJson(
+            json
+          );
+                case 'table':
+          return TableSection.fromJson(
+            json
+          );
+                case 'space':
+          return SpaceSection.fromJson(
+            json
+          );
+        
+          default:
+            throw CheckedFromJsonException(
+  json,
+  'runtimeType',
+  'ItinerarySection',
+  'Invalid union type "${json['runtimeType']}"!'
+);
+        }
+      
+}
+
 /// @nodoc
 mixin _$ItinerarySection {
 
@@ -21,6 +49,8 @@ mixin _$ItinerarySection {
 @pragma('vm:prefer-inline')
 $ItinerarySectionCopyWith<ItinerarySection> get copyWith => _$ItinerarySectionCopyWithImpl<ItinerarySection>(this as ItinerarySection, _$identity);
 
+  /// Serializes this ItinerarySection to a JSON map.
+  Map<String, dynamic> toJson();
 
 
 @override
@@ -28,7 +58,7 @@ bool operator ==(Object other) {
   return identical(this, other) || (other.runtimeType == runtimeType&&other is ItinerarySection&&(identical(other.id, id) || other.id == id));
 }
 
-
+@JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode => Object.hash(runtimeType,id);
 
@@ -215,15 +245,19 @@ return space(_that.id);case _:
 }
 
 /// @nodoc
-
+@JsonSerializable()
 
 class MarkdownSection implements ItinerarySection {
-  const MarkdownSection({required this.id, required this.title, required this.content});
-  
+  const MarkdownSection({required this.id, required this.title, required this.content, final  String? $type}): $type = $type ?? 'markdown';
+  factory MarkdownSection.fromJson(Map<String, dynamic> json) => _$MarkdownSectionFromJson(json);
 
 @override final  String id;
  final  String title;
  final  String content;
+
+@JsonKey(name: 'runtimeType')
+final String $type;
+
 
 /// Create a copy of ItinerarySection
 /// with the given fields replaced by the non-null parameter values.
@@ -231,14 +265,17 @@ class MarkdownSection implements ItinerarySection {
 @pragma('vm:prefer-inline')
 $MarkdownSectionCopyWith<MarkdownSection> get copyWith => _$MarkdownSectionCopyWithImpl<MarkdownSection>(this, _$identity);
 
-
+@override
+Map<String, dynamic> toJson() {
+  return _$MarkdownSectionToJson(this, );
+}
 
 @override
 bool operator ==(Object other) {
   return identical(this, other) || (other.runtimeType == runtimeType&&other is MarkdownSection&&(identical(other.id, id) || other.id == id)&&(identical(other.title, title) || other.title == title)&&(identical(other.content, content) || other.content == content));
 }
 
-
+@JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode => Object.hash(runtimeType,id,title,content);
 
@@ -288,11 +325,15 @@ as String,
 
 @JsonSerializable(explicitToJson: true)
 class TableSection implements ItinerarySection {
-  const TableSection({required this.id, required this.tableData});
-  
+  const TableSection({required this.id, required this.tableData, final  String? $type}): $type = $type ?? 'table';
+  factory TableSection.fromJson(Map<String, dynamic> json) => _$TableSectionFromJson(json);
 
 @override final  String id;
  final  ItineraryTable tableData;
+
+@JsonKey(name: 'runtimeType')
+final String $type;
+
 
 /// Create a copy of ItinerarySection
 /// with the given fields replaced by the non-null parameter values.
@@ -300,14 +341,17 @@ class TableSection implements ItinerarySection {
 @pragma('vm:prefer-inline')
 $TableSectionCopyWith<TableSection> get copyWith => _$TableSectionCopyWithImpl<TableSection>(this, _$identity);
 
-
+@override
+Map<String, dynamic> toJson() {
+  return _$TableSectionToJson(this, );
+}
 
 @override
 bool operator ==(Object other) {
   return identical(this, other) || (other.runtimeType == runtimeType&&other is TableSection&&(identical(other.id, id) || other.id == id)&&(identical(other.tableData, tableData) || other.tableData == tableData));
 }
 
-
+@JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode => Object.hash(runtimeType,id,tableData);
 
@@ -362,13 +406,17 @@ $ItineraryTableCopyWith<$Res> get tableData {
 }
 
 /// @nodoc
-
+@JsonSerializable()
 
 class SpaceSection implements ItinerarySection {
-  const SpaceSection({required this.id});
-  
+  const SpaceSection({required this.id, final  String? $type}): $type = $type ?? 'space';
+  factory SpaceSection.fromJson(Map<String, dynamic> json) => _$SpaceSectionFromJson(json);
 
 @override final  String id;
+
+@JsonKey(name: 'runtimeType')
+final String $type;
+
 
 /// Create a copy of ItinerarySection
 /// with the given fields replaced by the non-null parameter values.
@@ -376,14 +424,17 @@ class SpaceSection implements ItinerarySection {
 @pragma('vm:prefer-inline')
 $SpaceSectionCopyWith<SpaceSection> get copyWith => _$SpaceSectionCopyWithImpl<SpaceSection>(this, _$identity);
 
-
+@override
+Map<String, dynamic> toJson() {
+  return _$SpaceSectionToJson(this, );
+}
 
 @override
 bool operator ==(Object other) {
   return identical(this, other) || (other.runtimeType == runtimeType&&other is SpaceSection&&(identical(other.id, id) || other.id == id));
 }
 
-
+@JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode => Object.hash(runtimeType,id);
 
