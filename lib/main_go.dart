@@ -9,7 +9,9 @@ void main() async {
 
   try {
     await dotenv.load(fileName: "env");
-  } catch (e) {}
+  } catch (e) {
+
+  }
   runApp(
     MultiProvider(
       providers: appProvidersGo(dotenv.get('API_BASE_URL')),

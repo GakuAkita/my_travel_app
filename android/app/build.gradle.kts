@@ -20,8 +20,7 @@ if (keystorePropertiesFile.exists()) {
 android {
     namespace = "com.gakuakita.little_prince.my_travel_app"
     compileSdk = flutter.compileSdkVersion
-//    ndkVersion = flutter.ndkVersion
-    ndkVersion = "27.0.12077973" //変えた
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
