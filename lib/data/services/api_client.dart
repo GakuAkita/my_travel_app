@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:universal_platform/universal_platform.dart';
 
@@ -9,21 +11,47 @@ class ApiClient {
   final http.Client _client;
   final String _baseUrl;
 
-  Map<String, String> get headers {
-    final Map<String,String> head = {};
-    if(UniversalPlatform.isWeb){
-      head['X-Client'] = 'web';
-    }
+  Map<String, String> get headers => {
+    'Content-Type': 'application/json',
+    if (UniversalPlatform.isWeb) 'X-Client': 'web',
+    if (sessionToken != null) 'Authorization': 'Bearer $sessionToken',
+  };
 
-    if(sessionToken != null){
-      head["Authorization"] = "Bearer ${sessionToken}";
-    }
-    return head;
+  // This should be populated from outside
+  String? sessionToken;
+
+  Future<http.Response> get(
+    String url,
+    Map<String, String>? extraHeaders,
+  ) async {
+    return await _client.get(
+      Uri.parse(_baseUrl + url),
+      headers: extraHeaders == null ? headers : {...headers, ...extraHeaders},
+    );
   }
 
-  String? sessionToken;
-  
-  Future<void> post(String url, >){
-    _client.post(Uri.parse(_baseUrl+url), )
+  Future<http.Response> postJson(
+    String url,
+    Map<String, String>? extraHeaders,
+    Map<String, dynamic>? body,
+  ) async {
+    return await _client.post(
+      Uri.parse(_baseUrl + url),
+      headers: extraHeaders == null ? headers : {...headers, ...extraHeaders},
+      body: body == null ? null : jsonEncode(body),
+    );
+    // Json should always be UTF-8, which is already the default.
+  }
+
+  Future<http.Response> deleteJson(
+    String url,
+    Map<String, String>? extraHeaders,
+    Map<String, dynamic>? body,
+  ) async {
+    return await _client.delete(
+      Uri.parse(_baseUrl + url),
+      headers: extraHeaders == null ? headers : {...headers, ...extraHeaders},
+      body: body == null ? null : jsonEncode(body),
+    );
   }
 }

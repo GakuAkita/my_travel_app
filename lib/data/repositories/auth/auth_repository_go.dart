@@ -14,6 +14,7 @@ class AuthRepositoryGo implements AuthRepository {
 
   @override
   Future<void> signInWithEmail({required String email, required String password}) {
+    Map<String,>
     // TODO: implement signInWithEmail
     throw UnimplementedError();
   }

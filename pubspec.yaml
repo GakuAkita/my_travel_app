@@ -60,6 +60,7 @@ dependencies:
   google_sign_in: ^7.2.0
   flutter_markdown_plus: ^1.0.12
   universal_platform: ^1.1.0
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:

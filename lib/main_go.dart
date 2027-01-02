@@ -12,7 +12,7 @@ void main() async {
   } catch (e) {}
   runApp(
     MultiProvider(
-      providers: appProvidersGo(dotenv.get('API_BASER_URL')),
+      providers: appProvidersGo(dotenv.get('API_BASE_URL')),
       child: const MyApp(),
     ),
   );
