@@ -13,17 +13,14 @@ List<SingleChildWidget> appProvidersGo(String baseUrl) {
       create: (innerContext) =>
           ApiClient(client: innerContext.read(), baseUrl: baseUrl),
     ),
+    ..._appRepositoriesGo(),
   ];
 }
 
-List<SingleChildWidget> _appRepositoriesGo(ApiClient apiClient) {
+List<SingleChildWidget> _appRepositoriesGo() {
   return [
     Provider<AuthRepository>(
-      create: (_) => AuthRepositoryGo(apiClient: apiClient),
+      create: (context) => AuthRepositoryGo(apiClient: context.read()),
     ),
-    // Provider<UserSettingsRepository>(
-    //   create: (_) => UserSettingsRepositoryFake(database: fake.database),
-    //   lazy: false,
-    // ),
   ];
 }

@@ -9,10 +9,9 @@ part of 'itinerary_on_edit.dart';
 _ItineraryOnEdit _$ItineraryOnEditFromJson(Map<String, dynamic> json) =>
     _ItineraryOnEdit(
       onEdit: json['onEdit'] as bool?,
-      editor:
-          json['editor'] == null
-              ? null
-              : TravelerCore.fromJson(json['editor'] as Map<String, dynamic>),
+      editor: json['editor'] == null
+          ? null
+          : TravelerCore.fromJson(json['editor'] as Map<String, dynamic>),
     );
 
 Map<String, dynamic> _$ItineraryOnEditToJson(_ItineraryOnEdit instance) =>

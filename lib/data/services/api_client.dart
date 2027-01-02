@@ -21,6 +21,16 @@ class ApiClient {
   // This should be populated from outside
   String? sessionToken;
 
+  bool _isHttpSuccess(int statusCode) => statusCode >= 200 && statusCode < 300;
+
+  String _getErrorMessage(http.Response res) {
+    try {
+      return jsonDecode(res.body)['message'] as String;
+    } catch (_) {
+      throw Exception("Request failed (${res.statusCode})");
+    }
+  }
+
   Map<String, dynamic> _decode(String body) {
     if (body.isEmpty) {
       return {};
@@ -36,10 +46,13 @@ class ApiClient {
       Uri.parse(_baseUrl + url),
       headers: extraHeaders == null ? headers : {...headers, ...extraHeaders},
     );
-    if (res.statusCode >= 200 && res.statusCode > 300) {
+    if (_isHttpSuccess(res.statusCode)) {
       return _decode(res.body);
     } else {
-      throw ApiException(statusCode: res.statusCode, message: res.body);
+      throw ApiException(
+        statusCode: res.statusCode,
+        message: _getErrorMessage(res),
+      );
     }
   }
 
@@ -55,10 +68,13 @@ class ApiClient {
     );
     // Json should always be UTF-8, which is already the default.
 
-    if (res.statusCode >= 200 && res.statusCode < 300) {
+    if (_isHttpSuccess(res.statusCode)) {
       return _decode(res.body);
     } else {
-      throw ApiException(statusCode: res.statusCode, message: res.body);
+      throw ApiException(
+        statusCode: res.statusCode,
+        message: _getErrorMessage(res),
+      );
     }
   }
 
@@ -72,10 +88,13 @@ class ApiClient {
       headers: extraHeaders == null ? headers : {...headers, ...extraHeaders},
       body: body == null ? null : jsonEncode(body),
     );
-    if (res.statusCode >= 200 && res.statusCode < 300) {
+    if (_isHttpSuccess(res.statusCode)) {
       return _decode(res.body);
     } else {
-      throw ApiException(statusCode: res.statusCode, message: res.body);
+      throw ApiException(
+        statusCode: res.statusCode,
+        message: _getErrorMessage(res),
+      );
     }
   }
 }
