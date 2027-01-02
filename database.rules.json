@@ -1,0 +1,29 @@
+{
+  "rules": { 
+    "group_keys":{
+      ".read":"auth!=null　&& root.child('users').child(auth.uid).exists()",
+      ".write":"auth!=null && root.child('users').child(auth.uid).child('role').val() === 'admin'"
+    },
+    "users": {
+      ".read":"auth!=null　&& root.child('users').child(auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && (auth.uid === $uid || root.child('users').child(auth.uid).child('role').val() === 'admin')"
+      }
+    },
+    "groups": {
+      ".read":"auth!=null && root.child('users').child(auth.uid).exists()",
+      "$groupId": {
+        ".read": "auth != null && (
+          root.child('users').child(auth.uid).child('role').val() === 'admin' ||
+          root.child('users').child(auth.uid).child('settings').child('joined_groups').child($groupId).exists()
+        )",
+        ".write": "auth != null && (
+          root.child('users').child(auth.uid).child('role').val() === 'admin' ||
+          root.child('users').child(auth.uid).child('settings').child('joined_groups').child($groupId).exists()
+        )"
+      }
+    }
+  }
+}
+
